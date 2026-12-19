@@ -1,0 +1,24 @@
+{
+    "albums": [
+        {
+            "id": "1",
+            "title": "album1",
+            "artist_id": "1",
+            "music_ids": [
+                "1",
+                "2",
+                "3"
+            ]
+        },
+        {
+            "id": "2",
+            "title": "アルバム２",
+            "artist_id": "2",
+            "music_ids": [
+                "4",
+                "5",
+                "6"
+            ]
+        }
+    ]
+}

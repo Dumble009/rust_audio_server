@@ -1,0 +1,8 @@
+[package]
+name = "mp3_metadata_extractor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+common_lib = { path = "../common_lib" }
+data_type = { path = "../data_type" }

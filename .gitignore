@@ -1,0 +1,14 @@
+**/target
+/musics
+/temp_music
+/original_musics
+/thumbnails
+/web/data
+/web/index.js
+/web/index.css
+/test
+/node_modules
+**/bin
+/search_index
+
+server_config.json

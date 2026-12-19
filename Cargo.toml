@@ -1,0 +1,15 @@
+[package]
+name = "rust_audio_server"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = [
+    "tools/transcoder",
+    "tools/mp3_metadata_extractor",
+    "tools/data_type",
+]
+
+[dependencies]
+common_lib = { path = "tools/common_lib" }
+data_type = { path = "tools/data_type" }
