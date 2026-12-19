@@ -1,7 +1,8 @@
 # 前準備
 リポジトリルートに、 `musics`, `original_musics`, `thumbnails` ディレクトリをそれぞれ作成する。
 1. 楽曲ファイルを original_musics の下に配置する。
-2. tools/transcoder と tools/mp3_metadata_extractor をそれぞれ実行する
+2. tool/transcoder の下に bin ディレクトリを配置し、その下に ffmepeg.exe を配置する。
+3. tools/transcoder と tools/mp3_metadata_extractor をそれぞれ実行する
 
 # サーバの起動
 事前に `sudo tailscale serve --bg 8080` を実行し、 tailscale でホスティングする。
