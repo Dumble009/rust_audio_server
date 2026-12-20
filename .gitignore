@@ -3,12 +3,13 @@
 /temp_music
 /original_musics
 /thumbnails
-/web/data
+/web/data/*
 /web/index.js
 /web/index.css
 /test
 /node_modules
-/logs/*.*
+/logs/*
+!.gitkeep
 **/bin
 /search_index
 
