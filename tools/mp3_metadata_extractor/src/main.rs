@@ -107,7 +107,7 @@ fn read_tpe1(tpe1_frame: &[u8], frame_size: usize, artist: &mut Artist) {
     // Text encoding                $xx
     // Information                  <text string(s) according to encoding>
     // Information にはメインアーティストの情報が書かれている
-    println!("start reading tpa1");
+    println!("start reading tpe1");
 
     let offset = 1; // Text encoding を読み飛ばす
     artist.name = String::from(
@@ -125,7 +125,7 @@ fn read_tpe2(tpe2_frame: &[u8], frame_size: usize, artist: &mut Artist) {
     // Text encoding                $xx
     // Information                  <text string(s) according to encoding>
     // Information にはアルバムアーティストの情報が書かれている
-    println!("start reading tpa2");
+    println!("start reading tpe2");
 
     let offset = 1; // Text encoding を読み飛ばす
     artist.name = String::from(
@@ -205,7 +205,7 @@ fn extract_metadata(
     let mut album = Album::new();
     let mut artist = Artist::new();
     let mut album_artist = Artist::new();
-    let mut track_number = 0;
+    let mut track_number = 1;
     loop {
         // ID3 フレームの先頭4バイトがフレーム種別を表す文字列になっている
         let frame_id = std::str::from_utf8(&buf[offset..offset + 4]).unwrap();
