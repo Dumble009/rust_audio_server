@@ -43,6 +43,7 @@ impl Favorite {
         let mut file = OpenOptions::new()
             .write(true)
             .truncate(true)
+            .create(true)
             .open(&self.db_path)
             .unwrap();
         file.write_all(db_content.as_bytes()).unwrap();
@@ -82,14 +83,16 @@ impl Favorite {
 
 #[cfg(test)]
 mod test {
-    use common_lib::file::reset_dir;
-
     use super::*;
+    use std::fs;
 
     #[test]
     fn favorite_test() {
         const TEST_FAVORITE_DB_PATH: &str = "./test/favorite.txt";
-        reset_dir("./test").unwrap();
+
+        if fs::exists(TEST_FAVORITE_DB_PATH).unwrap() {
+            fs::remove_file(TEST_FAVORITE_DB_PATH).unwrap();
+        }
 
         let mut favorite = Favorite::new(TEST_FAVORITE_DB_PATH);
 

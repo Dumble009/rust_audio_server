@@ -7,6 +7,8 @@ use types::{HttpMethod, HttpRequest};
 mod router;
 use router::Router;
 
+mod traffic_log;
+
 mod config;
 use config::Config;
 mod database;

@@ -13,6 +13,9 @@ use std::io;
 use std::io::prelude::*;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::traffic_log::append_log;
 
 struct Response {
     code: u32,
@@ -152,6 +155,7 @@ const ALBUMS_DB_PATH: &str = "web/data/albums.json";
 const ARTISTS_DB_PATH: &str = "web/data/artists.json";
 const MUSICS_DB_PATH: &str = "web/data/musics.json";
 const FAVORITE_DB_PATH: &str = "web/data/favorite.txt";
+const TRAFFIC_LOG_PATH: &str = "logs/traffic_log.txt";
 
 const SEARCH_INDEX_FOR_MUSIC_NAME_DIR: &str = "./search_index/music_name";
 const SEARCH_INDEX_FOR_ALBUM_NAME_DIR: &str = "./search_index/album_name";
@@ -547,6 +551,15 @@ impl Router {
                     response.message,
                     response.content_type,
                     response.content.len()
+                );
+
+                let total_bytes = response_string.as_bytes().len() + response.content.len();
+                let duration_from_epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+                append_log(
+                    TRAFFIC_LOG_PATH,
+                    &request.path,
+                    total_bytes as u64,
+                    &duration_from_epoch,
                 );
 
                 stream.write_all(response_string.as_bytes()).unwrap();

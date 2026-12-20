@@ -8,6 +8,7 @@
 /web/index.css
 /test
 /node_modules
+/logs/*.*
 **/bin
 /search_index
 
