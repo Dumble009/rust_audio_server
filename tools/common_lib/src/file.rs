@@ -19,7 +19,7 @@ pub fn reset_dir(path: &str) -> std::io::Result<()> {
         fs::remove_dir_all(path)?;
     }
 
-    fs::create_dir(path)
+    fs::create_dir_all(path)
 }
 
 pub fn create_if_not_exist(path: &str) -> std::io::Result<()> {
@@ -27,7 +27,7 @@ pub fn create_if_not_exist(path: &str) -> std::io::Result<()> {
         return Ok(());
     }
 
-    fs::create_dir(path)
+    fs::create_dir_all(path)
 }
 
 // ファイルの末尾に line を新たな行として追加する。 line の後には \n が挿入されるので、
