@@ -31,10 +31,29 @@ export class Favorite {
         if (idx >= 0) {
             this.favorite_musics.splice(idx, 1);
         }
+        this.change_favorite_icons_state(music_id, false);
     }
 
     push_favorite_music(music_id: string) {
         this.favorite_musics.push(music_id);
+        this.change_favorite_icons_state(music_id, true);
+    }
+
+    private change_favorite_icons_state(
+        music_id: string,
+        is_favorite: boolean
+    ) {
+        const favorite_icons =
+            document.getElementsByClassName(FAVORITE_ICON_CLASS);
+
+        for (const favorite_icon of favorite_icons) {
+            const favorite_icon_element = favorite_icon as HTMLImageElement;
+            if (favorite_icon_element.dataset.music_id != music_id) {
+                continue;
+            }
+
+            favorite_icon_element.src = this.get_favorite_icon_url(is_favorite);
+        }
     }
 
     get_favorite_playlist_id() {
@@ -60,9 +79,16 @@ export class FavoriteIcon {
         this.music_id = music_id;
         const favorite_icon = this.icon_element as HTMLImageElement;
 
-        favorite_icon.src = './imgs/not_favorite.svg';
+        const is_favorite = Favorite.get_instance().is_favorite_music(
+            this.music_id
+        );
+        favorite_icon.src =
+            Favorite.get_instance().get_favorite_icon_url(is_favorite);
         favorite_icon.classList.add(FAVORITE_ICON_CLASS);
+        favorite_icon.dataset.music_id = this.music_id;
         favorite_icon.onclick = () => {
+            // 途中でお気に入り状態が変わっているかもしれないので、
+            // 上の is_favorite を使わずに、クリックされた時に改めて判定する
             const is_favorite = Favorite.get_instance().is_favorite_music(
                 this.music_id
             );
@@ -84,6 +110,7 @@ export class FavoriteIcon {
 
     change_music_id(music_id: string) {
         this.music_id = music_id;
+        this.icon_element.dataset.music_id = this.music_id;
         this.icon_element.src = Favorite.get_instance().get_favorite_icon_url(
             Favorite.get_instance().is_favorite_music(this.music_id)
         );

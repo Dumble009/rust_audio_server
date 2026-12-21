@@ -306,7 +306,10 @@ impl Router {
                 if let Some(music) = music {
                     let artist = self.artists_table.get(&music.artist_id);
                     if let Some(artist) = artist {
-                        if artist.name == "カラオケ" || artist.name == "ラジオ" {
+                        if artist.name == "カラオケ"
+                            || artist.name == "ラジオ"
+                            || artist.name == "ドラマ"
+                        {
                             continue;
                         }
                     } else {

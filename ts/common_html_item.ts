@@ -5,6 +5,7 @@ import { artist_to_playList } from './base_types';
 import { MainList } from './main_list';
 import { show_album_content } from './screen_transition';
 import { Player } from './player';
+import { FavoriteIcon } from './favorite';
 
 // 今再生している曲名の色を変えるために、各曲に、 id をクラスとして持たせている。
 // そのクラス名を生成するための関数
@@ -45,6 +46,15 @@ export function make_music_list_item(music: Music): HTMLDivElement {
     title.dataset.highlighted = 'false';
     title.classList.add('data-[highlighted=true]:text-orange-400');
     listItem.appendChild(title);
+
+    const favorite_icon = new FavoriteIcon();
+    const favorite_icon_element = favorite_icon.make_favorite_icon_element(
+        music.id
+    );
+    favorite_icon_element.classList.add('sm:h-10');
+    favorite_icon_element.classList.add('lg:h-5');
+    favorite_icon_element.classList.add('my-auto');
+    listItem.appendChild(favorite_icon_element);
 
     const artist = Database.get_instance().artists_table.get(music.artist_id);
     if (artist != null) {
