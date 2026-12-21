@@ -181,6 +181,7 @@ fn extract_metadata(
     musics: &mut Vec<Music>,
     albums: &mut HashMap<u64, Album>,
     artists: &mut HashMap<u64, Artist>,
+    non_thumbnail_musics: &mut Vec<String>,
 ) {
     // mp3 ファイルをバイナリとして一気に読み込み
     let mut file = File::open(&mp3_file).unwrap();
@@ -208,6 +209,7 @@ fn extract_metadata(
     let mut artist = Artist::new();
     let mut album_artist = Artist::new();
     let mut track_number = 1;
+    let mut is_thumbnail_exists = false;
     loop {
         // ID3 フレームの先頭4バイトがフレーム種別を表す文字列になっている
         let frame_id = std::str::from_utf8(&buf[offset..offset + 4]).unwrap();
@@ -219,7 +221,10 @@ fn extract_metadata(
         let frame = &buf[offset..offset + frame_size];
 
         match frame_id {
-            "APIC" => read_apic_and_save_thumbnail(frame, frame_size, mp3_file_hash),
+            "APIC" => {
+                read_apic_and_save_thumbnail(frame, frame_size, mp3_file_hash);
+                is_thumbnail_exists = true;
+            }
             "TIT2" => read_tit2(frame, frame_size, &mut music),
             "TPE1" => read_tpe1(frame, frame_size, &mut artist),
             "TPE2" => read_tpe2(frame, frame_size, &mut album_artist),
@@ -233,6 +238,10 @@ fn extract_metadata(
         if offset >= tag_size {
             break;
         }
+    }
+
+    if !is_thumbnail_exists {
+        non_thumbnail_musics.push(String::from(mp3_file.to_str().unwrap()));
     }
 
     music.album_id = album.id.clone();
@@ -315,6 +324,7 @@ fn main() {
     let mut musics = Vec::new();
     let mut albums = HashMap::new();
     let mut artists = HashMap::new();
+    let mut non_thumbnail_musics = Vec::new();
 
     // 各 mp3 ファイルを処理する
     for mp3_file in mp3_files {
@@ -323,7 +333,13 @@ fn main() {
             println!("skip. it's not a mp3.");
             continue;
         }
-        extract_metadata(mp3_file, &mut musics, &mut albums, &mut artists);
+        extract_metadata(
+            mp3_file,
+            &mut musics,
+            &mut albums,
+            &mut artists,
+            &mut non_thumbnail_musics,
+        );
     }
 
     checkpoints.push(CheckPoint::new("metadata extracted"));
@@ -405,6 +421,13 @@ fn main() {
     checkpoints.push(CheckPoint::new("artists.json wrote"));
 
     print_result(&checkpoints, &musics, &albums_vec, &artists_vec).unwrap_or(());
+
+    if non_thumbnail_musics.len() > 0 {
+        println!("They don't have thumbnails!");
+        for name in non_thumbnail_musics {
+            println!("{}", name);
+        }
+    }
 }
 
 fn print_result(
