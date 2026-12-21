@@ -338,30 +338,33 @@ fn main() {
 
     checkpoints.push(CheckPoint::new("index reset"));
 
-    let indexer = Indexer::new(SEARCH_INDEX_FOR_MUSIC_NAME);
+    let mut indexer = Indexer::new(SEARCH_INDEX_FOR_MUSIC_NAME);
     for music in &musics {
         if let Err(e) = indexer.index(&music.title, &music.id) {
             panic!("failed to index music. {}", e);
         }
     }
+    indexer.flush();
 
     checkpoints.push(CheckPoint::new("musics indexed"));
 
-    let indexer = Indexer::new(SEARCH_INDEX_FOR_ALBUMS_NAME);
+    let mut indexer = Indexer::new(SEARCH_INDEX_FOR_ALBUMS_NAME);
     for album in albums.values() {
         if let Err(e) = indexer.index(&album.title, &album.id) {
             panic!("failed to index album. {}", e);
         }
     }
+    indexer.flush();
 
     checkpoints.push(CheckPoint::new("albums indexed"));
 
-    let indexer = Indexer::new(SEARCH_INDEX_FOR_ARTISTS_NAME);
+    let mut indexer = Indexer::new(SEARCH_INDEX_FOR_ARTISTS_NAME);
     for artist in artists.values() {
         if let Err(e) = indexer.index(&artist.name, &artist.id) {
             panic!("failed to index artist. {}", e);
         }
     }
+    indexer.flush();
 
     checkpoints.push(CheckPoint::new("artists indexed"));
 

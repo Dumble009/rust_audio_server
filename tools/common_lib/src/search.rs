@@ -1,22 +1,25 @@
-use crate::{file::append_line, hash::calc_hash};
+use crate::hash::calc_hash;
 
 use std::{
     collections::{HashMap, HashSet},
-    fs,
+    fs::{self, OpenOptions},
+    io::Write,
 };
 
 pub struct Indexer {
     index_path: String,
+    index_cache: String,
 }
 
 impl Indexer {
     pub fn new(index_path: &str) -> Self {
         Indexer {
             index_path: String::from(index_path),
+            index_cache: String::new(),
         }
     }
 
-    pub fn index(&self, key: &str, val: &str) -> Result<(), String> {
+    pub fn index(&mut self, key: &str, val: &str) -> Result<(), String> {
         let key_len = key.chars().count();
         let mut used_keys: HashSet<u64> = HashSet::new();
 
@@ -41,15 +44,22 @@ impl Indexer {
 
                 used_keys.insert(key_hash);
 
-                let path = format!("{}", self.index_path);
-
-                if let Err(e) = append_line(&path, &format!("{}:{}", key_hash, val)) {
-                    return Err(format!("{}", e));
-                }
+                self.index_cache += &format!("{}:{}\n", key_hash, val);
             }
         }
 
         Ok(())
+    }
+
+    pub fn flush(&self) {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&self.index_path)
+            .unwrap();
+
+        file.write_all(self.index_cache.as_bytes()).unwrap();
     }
 }
 
@@ -137,15 +147,15 @@ pub mod test {
         const TEST_PATH: &str = "./test/search_test1/index1.txt";
         file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let indexer = Indexer::new(TEST_PATH);
+        let mut indexer = Indexer::new(TEST_PATH);
 
         let key1 = "012";
         let val1 = "val1";
         let key2 = "013";
         let val2 = "val2";
         indexer.index(key1, val1).unwrap();
-
         indexer.index(key2, val2).unwrap();
+        indexer.flush();
 
         let searcher = Searcher::new(TEST_PATH);
 
@@ -171,11 +181,12 @@ pub mod test {
         const TEST_PATH: &str = "./test/search_test2/index2.txt";
         file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let indexer = Indexer::new(TEST_PATH);
+        let mut indexer = Indexer::new(TEST_PATH);
 
         let key1 = "000";
         let val1 = "val1";
         indexer.index(key1, val1).unwrap();
+        indexer.flush();
 
         let searcher = Searcher::new(TEST_PATH);
 
@@ -199,11 +210,12 @@ pub mod test {
         const TEST_PATH: &str = "./test/search_test3/index3.txt";
         file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let indexer = Indexer::new(TEST_PATH);
+        let mut indexer = Indexer::new(TEST_PATH);
 
         let key1 = "日本語";
         let val1 = "val1";
         indexer.index(key1, val1).unwrap();
+        indexer.flush();
 
         let searcher = Searcher::new(TEST_PATH);
 
