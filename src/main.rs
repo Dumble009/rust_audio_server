@@ -4,6 +4,8 @@ use std::net::{TcpListener, TcpStream};
 mod types;
 use types::{HttpMethod, HttpRequest};
 
+use std::sync::{Arc, Mutex};
+
 mod router;
 use router::Router;
 
@@ -15,10 +17,12 @@ mod database;
 mod favorite;
 mod manifest;
 
-fn get_request(stream: &mut TcpStream, str: &mut String) {
+fn get_request(stream: &mut TcpStream, str: &mut String) -> std::io::Result<usize> {
     let mut buffer = [0; 1024];
-    let size = stream.read(&mut buffer).unwrap();
+    let size = stream.read(&mut buffer)?;
     *str = String::from_utf8_lossy(&buffer[..size]).into_owned();
+
+    Ok(size)
 }
 
 fn parse_request(request_string: &str) -> HttpRequest {
@@ -47,25 +51,42 @@ fn parse_request(request_string: &str) -> HttpRequest {
 fn main() {
     let listener = TcpListener::bind("127.0.0.1:8080").unwrap();
     let config = Config::load_from_json("./server_config.json");
-    let router = Router::new(config);
+    let router = Arc::new(Router::new(config));
 
     println!("running server");
     for stream in listener.incoming() {
-        let mut stream = stream.unwrap();
+        let stream = Arc::new(Mutex::new(stream.unwrap()));
 
-        println!(
-            "Connection established from: {}",
-            stream.peer_addr().unwrap()
-        );
+        {
+            let router = Arc::clone(&router);
+            let stream = Arc::clone(&stream);
+            std::thread::spawn(move || {
+                loop {
+                    println!(
+                        "Connection established from: {}",
+                        stream.lock().unwrap().peer_addr().unwrap()
+                    );
 
-        let mut request_string = String::new();
-        get_request(&mut stream, &mut request_string);
-        println!("Request:\n{}", request_string);
+                    let mut request_string = String::new();
+                    let res = get_request(&mut stream.lock().unwrap(), &mut request_string);
 
-        let request = parse_request(&request_string);
+                    if res.is_err() {
+                        break;
+                    } else if let Ok(size) = res {
+                        if size == 0 {
+                            break;
+                        }
+                    }
 
-        println!("Start sending response\n");
-        router.route(&request, &mut stream);
-        println!("Sent request\n");
+                    println!("Request:\n{}", request_string);
+
+                    let request = parse_request(&request_string);
+
+                    println!("Start sending response\n");
+                    router.route(&request, &mut stream.lock().unwrap());
+                    println!("Sent request\n");
+                }
+            });
+        }
     }
 }

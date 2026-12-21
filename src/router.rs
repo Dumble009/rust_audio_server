@@ -14,6 +14,7 @@ use std::io;
 use std::io::prelude::*;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::traffic_log::append_log;
@@ -175,7 +176,7 @@ pub struct Router {
     albums_search: Searcher,
     artists_search: Searcher,
     musics_search: Searcher,
-    favorite: RefCell<Favorite>,
+    favorite: Arc<Mutex<Favorite>>,
     config: Config,
 }
 
@@ -191,7 +192,7 @@ impl Router {
             albums_search: Searcher::new(SEARCH_INDEX_FOR_ALBUM_NAME_PATH),
             artists_search: Searcher::new(SEARCH_INDEX_FOR_ARTIST_NAME_PATH),
             musics_search: Searcher::new(SEARCH_INDEX_FOR_MUSIC_NAME_PATH),
-            favorite: RefCell::new(Favorite::new(FAVORITE_DB_PATH)),
+            favorite: Arc::new(Mutex::new(Favorite::new(FAVORITE_DB_PATH))),
             config: config,
         }
     }
@@ -280,7 +281,7 @@ impl Router {
         } else if let Some(artist) = self.artists_table.get(id) {
             &artist.music_ids
         } else if id == FAVORITE_PLAYLIST_ID {
-            &self.favorite.borrow().get().clone()
+            &self.favorite.lock().unwrap().get().clone()
         } else {
             println!("There is no playlist id:{}", id);
             return Response::get_404();
@@ -464,17 +465,17 @@ impl Router {
     }
 
     fn add_favorite(&self, music_id: &str) -> Response {
-        self.favorite.borrow_mut().add(music_id);
+        self.favorite.lock().unwrap().add(music_id);
         Response::get_200("text/html", Vec::new())
     }
 
     fn remove_favorite(&self, music_id: &str) -> Response {
-        self.favorite.borrow_mut().remove(music_id);
+        self.favorite.lock().unwrap().remove(music_id);
         Response::get_200("text/html", Vec::new())
     }
 
     fn get_favorite(&self) -> Response {
-        let favorite_music_ids = self.favorite.borrow().get().clone();
+        let favorite_music_ids = self.favorite.lock().unwrap().get().clone();
 
         let mut json = r#"{"music_ids":["#.to_string();
 
