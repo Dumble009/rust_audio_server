@@ -1,4 +1,7 @@
 import type { FavoriteMusics, PlayList } from './base_types';
+
+const FAVORITE_ICON_CLASS = 'favorite-icon';
+
 export class Favorite {
     private static instance: Favorite = new Favorite();
     favorite_musics: Array<string> = new Array<string>();
@@ -47,5 +50,42 @@ export class Favorite {
         };
 
         return playList;
+    }
+}
+
+export class FavoriteIcon {
+    music_id: string = '';
+    icon_element: HTMLImageElement = document.createElement('img');
+    make_favorite_icon_element(music_id: string): HTMLImageElement {
+        this.music_id = music_id;
+        const favorite_icon = this.icon_element as HTMLImageElement;
+
+        favorite_icon.src = './imgs/not_favorite.svg';
+        favorite_icon.classList.add(FAVORITE_ICON_CLASS);
+        favorite_icon.onclick = () => {
+            const is_favorite = Favorite.get_instance().is_favorite_music(
+                this.music_id
+            );
+
+            if (is_favorite) {
+                fetch('./favorite/' + this.music_id, { method: 'DELETE' });
+                Favorite.get_instance().remove_favorite_music(this.music_id);
+            } else {
+                fetch('./favorite/' + this.music_id, { method: 'POST' });
+                Favorite.get_instance().push_favorite_music(this.music_id);
+            }
+
+            favorite_icon.src =
+                Favorite.get_instance().get_favorite_icon_url(!is_favorite);
+        };
+
+        return favorite_icon;
+    }
+
+    change_music_id(music_id: string) {
+        this.music_id = music_id;
+        this.icon_element.src = Favorite.get_instance().get_favorite_icon_url(
+            Favorite.get_instance().is_favorite_music(this.music_id)
+        );
     }
 }

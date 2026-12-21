@@ -8,7 +8,7 @@ import type { Music } from './base_types';
 import { Database } from './database';
 import { MainList } from './main_list';
 import { album_to_playList } from './base_types';
-import { Favorite } from './favorite';
+import { FavoriteIcon } from './favorite';
 
 const FOOTER_HTML_ID = 'footer';
 const PROGRESS_BAR_HTML_ID = 'progress-bar';
@@ -23,7 +23,7 @@ export class Footer {
     now_playing_thumbnail: HTMLImageElement = document.createElement('img');
     now_playing_title: HTMLSpanElement = document.createElement('span');
     now_playing_artist: HTMLSpanElement = document.createElement('span');
-    favorite_icon: HTMLImageElement = document.createElement('img');
+    favorite_icon: FavoriteIcon = new FavoriteIcon();
     private static instance: Footer = new Footer();
 
     static get_instance(): Footer {
@@ -92,12 +92,13 @@ export class Footer {
             this.now_playing_artist
         );
 
-        this.favorite_icon.src = './imgs/not_favorite.svg';
-        this.favorite_icon.id = NOW_PLAYING_FAVORITE_ICON_HTML_ID;
-        this.favorite_icon.classList.add('sm:h-10');
-        this.favorite_icon.classList.add('lg:h-5');
-        this.favorite_icon.classList.add('aspect-square');
-        now_playing_artist_and_favorite_icon.appendChild(this.favorite_icon);
+        const favorite_icon_element =
+            this.favorite_icon.make_favorite_icon_element('');
+        favorite_icon_element.id = NOW_PLAYING_FAVORITE_ICON_HTML_ID;
+        favorite_icon_element.classList.add('sm:h-10');
+        favorite_icon_element.classList.add('lg:h-5');
+        favorite_icon_element.classList.add('aspect-square');
+        now_playing_artist_and_favorite_icon.appendChild(favorite_icon_element);
 
         this.progress_bar.type = 'range';
         this.progress_bar.value = '0';
@@ -156,29 +157,7 @@ export class Footer {
             }
         }
 
-        const favorite_icon = document.getElementById(
-            NOW_PLAYING_FAVORITE_ICON_HTML_ID
-        ) as HTMLImageElement;
-
-        favorite_icon.src = Favorite.get_instance().get_favorite_icon_url(
-            Favorite.get_instance().is_favorite_music(music.id)
-        );
-        favorite_icon.onclick = () => {
-            const is_favorite = Favorite.get_instance().is_favorite_music(
-                music.id
-            );
-
-            if (is_favorite) {
-                fetch('./favorite/' + music.id, { method: 'DELETE' });
-                Favorite.get_instance().remove_favorite_music(music.id);
-            } else {
-                fetch('./favorite/' + music.id, { method: 'POST' });
-                Favorite.get_instance().push_favorite_music(music.id);
-            }
-
-            favorite_icon.src =
-                Favorite.get_instance().get_favorite_icon_url(!is_favorite);
-        };
+        this.favorite_icon.change_music_id(music.id);
     }
 
     move_progress_to_end() {
