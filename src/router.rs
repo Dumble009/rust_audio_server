@@ -4,6 +4,7 @@ use crate::favorite::Favorite;
 use crate::manifest::get_manifest_json;
 use crate::types::{HttpMethod, HttpRequest};
 
+use common_lib::search::Search;
 use common_lib::url;
 use data_type::{Album, Artist, Music};
 use std::cell::RefCell;
@@ -171,6 +172,9 @@ pub struct Router {
     albums_table: HashMap<String, Album>,
     artists_table: HashMap<String, Artist>,
     musics_table: HashMap<String, Music>,
+    albums_search: Search,
+    artists_search: Search,
+    musics_search: Search,
     favorite: RefCell<Favorite>,
     config: Config,
 }
@@ -184,6 +188,9 @@ impl Router {
             albums_table: load_albums_table(ALBUMS_DB_PATH),
             artists_table: load_artists_table(ARTISTS_DB_PATH),
             musics_table: load_musics_table(MUSICS_DB_PATH),
+            albums_search: Search::new(SEARCH_INDEX_FOR_ALBUM_NAME_DIR),
+            artists_search: Search::new(SEARCH_INDEX_FOR_ARTIST_NAME_DIR),
+            musics_search: Search::new(SEARCH_INDEX_FOR_MUSIC_NAME_DIR),
             favorite: RefCell::new(Favorite::new(FAVORITE_DB_PATH)),
             config: config,
         }
@@ -418,7 +425,7 @@ impl Router {
         let original_query = url::decode(encoded_query).unwrap();
         println!("search query = {}", original_query);
 
-        let results = common_lib::search::search(SEARCH_INDEX_FOR_MUSIC_NAME_DIR, &original_query);
+        let results = self.musics_search.search(&original_query);
         let mut music_ids_array_str = String::new();
         for (i, result) in results.iter().enumerate() {
             music_ids_array_str += &format!("\"{}\"", result);
@@ -427,7 +434,7 @@ impl Router {
             }
         }
 
-        let results = common_lib::search::search(SEARCH_INDEX_FOR_ALBUM_NAME_DIR, &original_query);
+        let results = self.albums_search.search(&original_query);
         let mut album_ids_array_str = String::new();
         for (i, result) in results.iter().enumerate() {
             album_ids_array_str += &format!("\"{}\"", result);
@@ -436,7 +443,7 @@ impl Router {
             }
         }
 
-        let results = common_lib::search::search(SEARCH_INDEX_FOR_ARTIST_NAME_DIR, &original_query);
+        let results = self.artists_search.search(&original_query);
         let mut artist_ids_array_str = String::new();
         for (i, result) in results.iter().enumerate() {
             artist_ids_array_str += &format!("\"{}\"", result);

@@ -1,6 +1,6 @@
 use common_lib::file::{glob_files, reset_dir};
 use common_lib::hash::calc_hash;
-use common_lib::search::index;
+use common_lib::search::Search;
 use data_type::{Album, Artist, Music};
 
 use std::collections::HashMap;
@@ -337,24 +337,27 @@ fn main() {
 
     checkpoints.push(CheckPoint::new("index reset"));
 
+    let search = Search::new(SEARCH_INDEX_FOR_MUSIC_NAME_DIR);
     for music in &musics {
-        if let Err(e) = index(SEARCH_INDEX_FOR_MUSIC_NAME_DIR, &music.title, &music.id) {
+        if let Err(e) = search.index(&music.title, &music.id) {
             panic!("failed to index music. {}", e);
         }
     }
 
     checkpoints.push(CheckPoint::new("musics indexed"));
 
+    let search = Search::new(SEARCH_INDEX_FOR_ALBUMS_NAME_DIR);
     for album in albums.values() {
-        if let Err(e) = index(SEARCH_INDEX_FOR_ALBUMS_NAME_DIR, &album.title, &album.id) {
+        if let Err(e) = search.index(&album.title, &album.id) {
             panic!("failed to index album. {}", e);
         }
     }
 
     checkpoints.push(CheckPoint::new("albums indexed"));
 
+    let search = Search::new(SEARCH_INDEX_FOR_ARTISTS_NAME_DIR);
     for artist in artists.values() {
-        if let Err(e) = index(SEARCH_INDEX_FOR_ARTISTS_NAME_DIR, &artist.name, &artist.id) {
+        if let Err(e) = search.index(&artist.name, &artist.id) {
             panic!("failed to index artist. {}", e);
         }
     }
