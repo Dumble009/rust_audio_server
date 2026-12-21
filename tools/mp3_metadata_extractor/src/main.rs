@@ -1,6 +1,6 @@
 use common_lib::file::{glob_files, reset_dir};
 use common_lib::hash::calc_hash;
-use common_lib::search::Search;
+use common_lib::search::Indexer;
 use data_type::{Album, Artist, Music};
 
 use std::collections::HashMap;
@@ -10,9 +10,10 @@ use std::path::PathBuf;
 use std::time::{SystemTime, SystemTimeError};
 
 const TUHMBNAILS_DIR: &str = "../../thumbnails";
-const SEARCH_INDEX_FOR_MUSIC_NAME_DIR: &str = "../../search_index/music_name";
-const SEARCH_INDEX_FOR_ALBUMS_NAME_DIR: &str = "../../search_index/album_name";
-const SEARCH_INDEX_FOR_ARTISTS_NAME_DIR: &str = "../../search_index/artist_name";
+const SEARCH_INDEX_DIR: &str = "../../search_index";
+const SEARCH_INDEX_FOR_MUSIC_NAME: &str = "../../search_index/music_name.txt";
+const SEARCH_INDEX_FOR_ALBUMS_NAME: &str = "../../search_index/album_name.txt";
+const SEARCH_INDEX_FOR_ARTISTS_NAME: &str = "../../search_index/artist_name.txt";
 
 fn syncsafe_to_u32(syncsafe: &[u8]) -> u32 {
     (syncsafe[0] as u32 & 0x7F) << 21
@@ -328,36 +329,36 @@ fn main() {
     checkpoints.push(CheckPoint::new("metadata extracted"));
 
     // 検索用のインデックスの作成
-    if let Err(e) = reset_dir(SEARCH_INDEX_FOR_MUSIC_NAME_DIR) {
+    if let Err(e) = reset_dir(SEARCH_INDEX_DIR) {
         panic!(
             "failed to reset dir {}. errorMessage {}",
-            SEARCH_INDEX_FOR_MUSIC_NAME_DIR, e
+            SEARCH_INDEX_DIR, e
         );
     }
 
     checkpoints.push(CheckPoint::new("index reset"));
 
-    let search = Search::new(SEARCH_INDEX_FOR_MUSIC_NAME_DIR);
+    let indexer = Indexer::new(SEARCH_INDEX_FOR_MUSIC_NAME);
     for music in &musics {
-        if let Err(e) = search.index(&music.title, &music.id) {
+        if let Err(e) = indexer.index(&music.title, &music.id) {
             panic!("failed to index music. {}", e);
         }
     }
 
     checkpoints.push(CheckPoint::new("musics indexed"));
 
-    let search = Search::new(SEARCH_INDEX_FOR_ALBUMS_NAME_DIR);
+    let indexer = Indexer::new(SEARCH_INDEX_FOR_ALBUMS_NAME);
     for album in albums.values() {
-        if let Err(e) = search.index(&album.title, &album.id) {
+        if let Err(e) = indexer.index(&album.title, &album.id) {
             panic!("failed to index album. {}", e);
         }
     }
 
     checkpoints.push(CheckPoint::new("albums indexed"));
 
-    let search = Search::new(SEARCH_INDEX_FOR_ARTISTS_NAME_DIR);
+    let indexer = Indexer::new(SEARCH_INDEX_FOR_ARTISTS_NAME);
     for artist in artists.values() {
-        if let Err(e) = search.index(&artist.name, &artist.id) {
+        if let Err(e) = indexer.index(&artist.name, &artist.id) {
             panic!("failed to index artist. {}", e);
         }
     }

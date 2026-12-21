@@ -6,7 +6,7 @@
 /web/data/*
 /web/index.js
 /web/index.css
-/test
+**/test
 /node_modules
 /logs/*
 !.gitkeep

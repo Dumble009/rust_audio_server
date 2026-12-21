@@ -1,25 +1,22 @@
-use crate::{
-    file::{append_line, create_if_not_exist},
-    hash::calc_hash,
+use crate::{file::append_line, hash::calc_hash};
+
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
 };
 
-use std::{collections::HashSet, fs};
-
-pub struct Search {
-    root_dir: String,
+pub struct Indexer {
+    index_path: String,
 }
 
-impl Search {
-    pub fn new(root_dir: &str) -> Self {
-        Search {
-            root_dir: String::from(root_dir),
+impl Indexer {
+    pub fn new(index_path: &str) -> Self {
+        Indexer {
+            index_path: String::from(index_path),
         }
     }
-    pub fn index(&self, key: &str, val: &str) -> Result<(), String> {
-        if let Err(e) = create_if_not_exist(&self.root_dir) {
-            return Err(format!("{}", e));
-        }
 
+    pub fn index(&self, key: &str, val: &str) -> Result<(), String> {
         let key_len = key.chars().count();
         let mut used_keys: HashSet<u64> = HashSet::new();
 
@@ -36,17 +33,17 @@ impl Search {
                 };
                 let part = &key[start..end];
                 println!("make index for {}", part);
-                let hash = calc_hash(part);
+                let key_hash = calc_hash(part);
 
-                if used_keys.contains(&hash) {
+                if used_keys.contains(&key_hash) {
                     continue;
                 }
 
-                used_keys.insert(hash);
+                used_keys.insert(key_hash);
 
-                let path = format!("{}/{}", self.root_dir, hash);
+                let path = format!("{}", self.index_path);
 
-                if let Err(e) = append_line(&path, val) {
+                if let Err(e) = append_line(&path, &format!("{}:{}", key_hash, val)) {
                     return Err(format!("{}", e));
                 }
             }
@@ -54,11 +51,58 @@ impl Search {
 
         Ok(())
     }
+}
+
+pub struct Searcher {
+    index_path: String,
+    table: HashMap<u64, Vec<String>>,
+}
+
+impl Searcher {
+    pub fn new(index_path: &str) -> Self {
+        let mut search = Searcher {
+            index_path: String::from(index_path),
+            table: HashMap::new(),
+        };
+
+        search.make_table();
+
+        search
+    }
+
+    fn make_table(&mut self) {
+        if !fs::exists(&self.index_path).unwrap() {
+            return;
+        }
+
+        let file = fs::read_to_string(&self.index_path).unwrap();
+
+        for line in file.lines() {
+            let key_val: Vec<&str> = line.split(':').collect();
+            if key_val.len() != 2 {
+                println!(
+                    "invalid line detected in index {}. line is {}",
+                    self.index_path, line
+                );
+                continue;
+            }
+
+            let key = key_val[0].parse().unwrap();
+            let val = key_val[1].parse().unwrap();
+
+            if !self.table.contains_key(&key) {
+                self.table.insert(key, vec![val]);
+            } else {
+                self.table.get_mut(&key).unwrap().push(val);
+            }
+        }
+    }
 
     pub fn search(&self, query: &str) -> Vec<String> {
         let mut v = Vec::new();
-        let queries: Vec<&str> = query.split(' ').collect();
+        let queries: Vec<u64> = query.split(' ').map(|x| calc_hash(x)).collect();
 
+        println!("queries {:?}", queries);
         for q in queries {
             let temp_v = self.search_impl(q);
             for value in temp_v {
@@ -72,27 +116,12 @@ impl Search {
         v
     }
 
-    fn search_impl(&self, query: &str) -> Vec<String> {
-        let mut v = Vec::new();
-
-        let hash = calc_hash(query);
-        println!("search for hash {}", hash);
-        let path = format!("{}/{}", self.root_dir, hash);
-        if !fs::exists(&path).unwrap() {
-            return v;
+    fn search_impl(&self, query: u64) -> Vec<String> {
+        if !self.table.contains_key(&query) {
+            Vec::new()
+        } else {
+            self.table.get(&query).unwrap().clone()
         }
-
-        let file_content = fs::read_to_string(&path).unwrap();
-        let values: Vec<&str> = file_content.split('\n').collect();
-
-        for value in values {
-            if value.is_empty() {
-                continue;
-            }
-            v.push(String::from(value));
-        }
-
-        v
     }
 }
 
@@ -100,174 +129,94 @@ impl Search {
 pub mod test {
     use super::*;
     use crate::file;
-    use std::fs;
 
     #[test]
     fn search_test1() {
         // 複数の要素を上手く検索できるか
-        const TEST_DIR: &str = "./search_test1";
-        file::reset_dir(TEST_DIR).unwrap();
+        const SEARCH_TEST_DIR: &str = "./test/search_test1";
+        const TEST_PATH: &str = "./test/search_test1/index1.txt";
+        file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let search = Search::new(TEST_DIR);
+        let indexer = Indexer::new(TEST_PATH);
 
         let key1 = "012";
         let val1 = "val1";
         let key2 = "013";
         let val2 = "val2";
-        search.index(key1, val1).unwrap();
+        indexer.index(key1, val1).unwrap();
 
-        search.index(key2, val2).unwrap();
+        indexer.index(key2, val2).unwrap();
 
-        let hash_0 = calc_hash("0");
-        let hash_1 = calc_hash("1");
-        let hash_2 = calc_hash("2");
-        let hash_3 = calc_hash("3");
-        let hash_01 = calc_hash("01");
-        let hash_12 = calc_hash("12");
-        let hash_13 = calc_hash("13");
-        let hash_012 = calc_hash("012");
-        let hash_013 = calc_hash("013");
+        let searcher = Searcher::new(TEST_PATH);
 
-        let hashes = vec![
-            hash_0, hash_1, hash_2, hash_3, hash_01, hash_12, hash_13, hash_012, hash_013,
-        ];
-
-        // 不要なディレクトリは作られていないか?
-        let dir = fs::read_dir(TEST_DIR).unwrap();
-        assert_eq!(9, dir.count());
-
-        for hash in hashes {
-            assert!(fs::exists(format!("{}/{}", TEST_DIR, hash)).unwrap());
-            let file_path = format!("{}/{}", TEST_DIR, hash);
-            assert!(fs::exists(&file_path).unwrap());
-
-            let expected_content = if hash == hash_0 || hash == hash_1 || hash == hash_01 {
-                "val1\nval2\n"
-            } else if hash == hash_2 || hash == hash_12 || hash == hash_012 {
-                "val1\n"
-            } else if hash == hash_3 || hash == hash_13 || hash == hash_013 {
-                "val2\n"
-            } else {
-                panic!("This doesn't happen");
-            };
-
-            let actual_content = fs::read_to_string(&file_path).unwrap();
-            assert_eq!(expected_content, actual_content);
-        }
-
-        let result = search.search("1");
+        let result = searcher.search("1");
         assert_eq!(result.len(), 2);
         assert!(result.contains(&String::from("val1")));
         assert!(result.contains(&String::from("val2")));
 
-        let result = search.search("3");
+        let result = searcher.search("3");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val2")));
 
-        let result = search.search("3 1");
+        let result = searcher.search("3 1");
         assert_eq!(result.len(), 2);
         assert!(result.contains(&String::from("val1")));
         assert!(result.contains(&String::from("val2")));
-
-        fs::remove_dir_all(TEST_DIR).unwrap();
     }
 
     #[test]
     fn search_test2() {
         // 同じ部分文字列を含む要素を上手く検索できるか
-        const TEST_DIR: &str = "./search_test2";
-        file::reset_dir(TEST_DIR).unwrap();
+        const SEARCH_TEST_DIR: &str = "./test/search_test2";
+        const TEST_PATH: &str = "./test/search_test2/index2.txt";
+        file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let search = Search::new(TEST_DIR);
+        let indexer = Indexer::new(TEST_PATH);
 
         let key1 = "000";
         let val1 = "val1";
-        search.index(key1, val1).unwrap();
+        indexer.index(key1, val1).unwrap();
 
-        let hash_0 = calc_hash("0");
-        let hash_00 = calc_hash("00");
-        let hash_000 = calc_hash("000");
+        let searcher = Searcher::new(TEST_PATH);
 
-        let hashes = vec![hash_0, hash_00, hash_000];
-
-        // 不要なディレクトリは作られていないか?
-        let dir = fs::read_dir(TEST_DIR).unwrap();
-        assert_eq!(3, dir.count());
-
-        for hash in hashes {
-            assert!(fs::exists(format!("{}/{}", TEST_DIR, hash)).unwrap());
-            let file_path = format!("{}/{}", TEST_DIR, hash);
-            assert!(fs::exists(&file_path).unwrap());
-
-            let expected_content = "val1\n";
-
-            let actual_content = fs::read_to_string(&file_path).unwrap();
-            assert_eq!(expected_content, actual_content);
-        }
-
-        let result = search.search("0");
+        let result = searcher.search("0");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
 
-        let result = search.search("00");
+        let result = searcher.search("00");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
 
-        let result = search.search("0 00");
+        let result = searcher.search("0 00");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
-
-        fs::remove_dir_all(TEST_DIR).unwrap();
     }
 
     #[test]
     fn search_test3() {
         // マルチバイト文字を含むキーを上手く扱えるか
-        const TEST_DIR: &str = "./search_test3";
-        file::reset_dir(TEST_DIR).unwrap();
+        const SEARCH_TEST_DIR: &str = "./test/search_test3";
+        const TEST_PATH: &str = "./test/search_test3/index3.txt";
+        file::reset_dir(SEARCH_TEST_DIR).unwrap();
 
-        let search = Search::new(TEST_DIR);
+        let indexer = Indexer::new(TEST_PATH);
 
         let key1 = "日本語";
         let val1 = "val1";
-        search.index(key1, val1).unwrap();
+        indexer.index(key1, val1).unwrap();
 
-        let hash_1 = calc_hash("日");
-        let hash_2 = calc_hash("本");
-        let hash_3 = calc_hash("語");
-        let hash_4 = calc_hash("日本");
-        let hash_5 = calc_hash("本語");
-        let hash_6 = calc_hash("日本語");
+        let searcher = Searcher::new(TEST_PATH);
 
-        let hashes = vec![hash_1, hash_2, hash_3, hash_4, hash_5, hash_6];
-
-        // 不要なディレクトリは作られていないか?
-        let dir = fs::read_dir(TEST_DIR).unwrap();
-        assert_eq!(6, dir.count());
-
-        for hash in hashes {
-            assert!(fs::exists(format!("{}/{}", TEST_DIR, hash)).unwrap());
-            let file_path = format!("{}/{}", TEST_DIR, hash);
-            assert!(fs::exists(&file_path).unwrap());
-
-            let expected_content = "val1\n";
-
-            let actual_content = fs::read_to_string(&file_path).unwrap();
-            assert_eq!(expected_content, actual_content);
-        }
-
-        let result = search.search("日");
+        let result = searcher.search("日");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
 
-        let result = search.search("日本");
+        let result = searcher.search("日本");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
 
-        let result = search.search("日本語");
+        let result = searcher.search("日本語");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
-
-        fs::remove_dir_all(TEST_DIR).unwrap();
     }
 }

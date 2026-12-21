@@ -4,7 +4,7 @@ use crate::favorite::Favorite;
 use crate::manifest::get_manifest_json;
 use crate::types::{HttpMethod, HttpRequest};
 
-use common_lib::search::Search;
+use common_lib::search::Searcher;
 use common_lib::url;
 use data_type::{Album, Artist, Music};
 use std::cell::RefCell;
@@ -158,9 +158,9 @@ const MUSICS_DB_PATH: &str = "web/data/musics.json";
 const FAVORITE_DB_PATH: &str = "web/data/favorite.txt";
 const TRAFFIC_LOG_PATH: &str = "logs/traffic_log.txt";
 
-const SEARCH_INDEX_FOR_MUSIC_NAME_DIR: &str = "./search_index/music_name";
-const SEARCH_INDEX_FOR_ALBUM_NAME_DIR: &str = "./search_index/album_name";
-const SEARCH_INDEX_FOR_ARTIST_NAME_DIR: &str = "./search_index/artist_name";
+const SEARCH_INDEX_FOR_MUSIC_NAME_PATH: &str = "./search_index/music_name.txt";
+const SEARCH_INDEX_FOR_ALBUM_NAME_PATH: &str = "./search_index/album_name.txt";
+const SEARCH_INDEX_FOR_ARTIST_NAME_PATH: &str = "./search_index/artist_name.txt";
 
 const FAVORITE_PLAYLIST_ID: &str = "favorite";
 
@@ -172,9 +172,9 @@ pub struct Router {
     albums_table: HashMap<String, Album>,
     artists_table: HashMap<String, Artist>,
     musics_table: HashMap<String, Music>,
-    albums_search: Search,
-    artists_search: Search,
-    musics_search: Search,
+    albums_search: Searcher,
+    artists_search: Searcher,
+    musics_search: Searcher,
     favorite: RefCell<Favorite>,
     config: Config,
 }
@@ -188,9 +188,9 @@ impl Router {
             albums_table: load_albums_table(ALBUMS_DB_PATH),
             artists_table: load_artists_table(ARTISTS_DB_PATH),
             musics_table: load_musics_table(MUSICS_DB_PATH),
-            albums_search: Search::new(SEARCH_INDEX_FOR_ALBUM_NAME_DIR),
-            artists_search: Search::new(SEARCH_INDEX_FOR_ARTIST_NAME_DIR),
-            musics_search: Search::new(SEARCH_INDEX_FOR_MUSIC_NAME_DIR),
+            albums_search: Searcher::new(SEARCH_INDEX_FOR_ALBUM_NAME_PATH),
+            artists_search: Searcher::new(SEARCH_INDEX_FOR_ARTIST_NAME_PATH),
+            musics_search: Searcher::new(SEARCH_INDEX_FOR_MUSIC_NAME_PATH),
             favorite: RefCell::new(Favorite::new(FAVORITE_DB_PATH)),
             config: config,
         }
