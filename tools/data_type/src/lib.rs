@@ -1,4 +1,4 @@
-use common_lib::json::{JsonVal, parse};
+use common_lib::json::{JsonVal, escape_string, parse};
 
 pub struct Music {
     pub id: String,
@@ -38,8 +38,12 @@ impl Music {
         for (i, music) in musics.iter().enumerate() {
             json += "{\n";
             json += &format!("\"{}\":\"{}\",\n", Music::ID_FIELD, music.id);
-            json += &format!("\"{}\":\"{}\",\n", Music::TITLE_FIELD, music.title);
-            json += &format!("\"{}\":\"{}\",\n", Music::ARTIST_ID_FIELD, music.artist_id);
+            json += &format!(
+                "\"{}\":\"{}\",\n",
+                Music::TITLE_FIELD,
+                escape_string(&music.title)
+            );
+            json += &format!("\"{}\":\"{}\",\n", Music::ARTIST_ID_FIELD, &music.artist_id);
             json += &format!("\"{}\":\"{}\"\n", Music::ALBUM_ID_FIELD, music.album_id);
 
             if i < musics.len() - 1 {
@@ -54,6 +58,7 @@ impl Music {
 
         json
     }
+
     pub fn decode_musics_from_json(json: &str) -> Vec<Music> {
         let mut ret_musics = Vec::new();
         let root = parse(json).tree;
@@ -141,7 +146,11 @@ impl Album {
         for (i, album) in albums.iter().enumerate() {
             json += "{\n";
             json += &format!("\"{}\":\"{}\",\n", Album::ID_FIELD, album.id);
-            json += &format!("\"{}\":\"{}\",\n", Album::TITLE_FIELD, album.title);
+            json += &format!(
+                "\"{}\":\"{}\",\n",
+                Album::TITLE_FIELD,
+                escape_string(&album.title)
+            );
             json += &format!("\"{}\":\"{}\",\n", Album::ARTIST_ID_FIELD, album.artist_id);
 
             json += &format!("\"{}\":[\n", Album::MUSIC_IDS_FIELD);
@@ -257,7 +266,11 @@ impl Artist {
         for (i, artist) in artists.iter().enumerate() {
             json += "{\n";
             json += &format!("\"{}\":\"{}\",\n", Artist::ID_FIELD, artist.id);
-            json += &format!("\"{}\":\"{}\",\n", Artist::NAME_FIELD, artist.name);
+            json += &format!(
+                "\"{}\":\"{}\",\n",
+                Artist::NAME_FIELD,
+                escape_string(&artist.name)
+            );
 
             json += &format!("\"{}\":[\n", Artist::MUSIC_IDS_FIELD);
             for (j, music) in artist.music_ids.iter().enumerate() {
@@ -363,6 +376,13 @@ mod tests {
         music.album_id = String::from("3");
         musics.push(music);
 
+        let mut music = Music::new();
+        music.id = String::from("4");
+        music.title = String::from("\"title4\"");
+        music.artist_id = String::from("artist4");
+        music.album_id = String::from("4");
+        musics.push(music);
+
         let json = Music::encode_musics_as_json(&musics);
 
         let decoded_musics = Music::decode_musics_from_json(&json);
@@ -403,6 +423,13 @@ mod tests {
         album.music_ids = vec![String::from("6"), String::from("7"), String::from("8")];
         albums.push(album);
 
+        let mut album = Album::new();
+        album.id = String::from("4");
+        album.title = String::from("\"title4\"");
+        album.artist_id = String::from("artist4");
+        album.music_ids = vec![String::from("9")];
+        albums.push(album);
+
         let json = Album::encode_albums_as_json(&albums);
 
         let decoded_albums = Album::decode_albums_from_json(&json);
@@ -438,6 +465,12 @@ mod tests {
         artist.id = String::from("2");
         artist.name = String::from("b");
         artist.music_ids = vec![String::from("music3")];
+        artists.push(artist);
+
+        let mut artist = Artist::new();
+        artist.id = String::from("3");
+        artist.name = String::from("\"c\"");
+        artist.music_ids = vec![String::from("music4")];
         artists.push(artist);
 
         let json = Artist::encode_artists_as_json(&artists);

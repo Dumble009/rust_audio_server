@@ -57,9 +57,7 @@ fn parse_trailing_spaces_and_comma(json: &str, index: usize) -> usize {
         return index + i;
     }
 
-    panic!(
-        "Json Parse Error! failed to parse trailing spaces and a comma. json ends suddenly.\n"
-    );
+    panic!("Json Parse Error! failed to parse trailing spaces and a comma. json ends suddenly.\n");
 }
 
 fn parse_string(json: &str, index: usize) -> (String, usize) {
@@ -209,9 +207,7 @@ fn parse_literal(json: &str, index: usize) -> (JsonVal, usize) {
         }
     }
 
-    panic!(
-        "Json Parse Error! failed to parse literal. There is no literal.\n"
-    );
+    panic!("Json Parse Error! failed to parse literal. There is no literal.\n");
 }
 
 fn parse_array(json: &str, index: usize) -> (JsonVal, usize) {
@@ -243,9 +239,7 @@ fn parse_array(json: &str, index: usize) -> (JsonVal, usize) {
         }
 
         if i >= json.len() - 1 {
-            panic!(
-                "Json Parse Error! failed to parse array. There is no ending bracket. \n"
-            );
+            panic!("Json Parse Error! failed to parse array. There is no ending bracket. \n");
         }
 
         // <literal>
@@ -272,9 +266,7 @@ fn parse_object(json: &str, index: usize) -> (JsonVal, usize) {
             break;
         }
 
-        panic!(
-            "Json Parse Error! failed to parse object. There is no starting brace.\n"
-        );
+        panic!("Json Parse Error! failed to parse object. There is no starting brace.\n");
     }
     i += 1;
 
@@ -285,9 +277,7 @@ fn parse_object(json: &str, index: usize) -> (JsonVal, usize) {
         }
 
         if i >= json.len() - 1 {
-            panic!(
-                "Json Parse Error! failed to parse object. There is no ending brace.\n"
-            );
+            panic!("Json Parse Error! failed to parse object. There is no ending brace.\n");
         }
 
         // "name" : <literal>
@@ -313,6 +303,20 @@ pub fn parse(json: &str) -> Box<JsonObject> {
     panic!(
         "Json Parse Error! failed to parse document. parse_object returned invalid type of JsonVal. \n"
     );
+}
+
+// json 文字列を生成するときに使用する関数。
+// 文字列リテラルのダブルクオテーションをエスケープ処理する
+pub fn escape_string(s: &str) -> String {
+    let mut ret_str = String::new();
+    for c in s.chars() {
+        if c == '\"' {
+            ret_str.push('\\');
+        }
+        ret_str.push(c);
+    }
+
+    ret_str
 }
 
 #[cfg(test)]
@@ -415,5 +419,12 @@ mod tests {
         } else {
             assert!(false);
         }
+    }
+
+    #[test]
+    fn string_escape_test() {
+        let orig_str = "this is \"string literal\".";
+        let escaped_str = escape_string(orig_str);
+        assert_eq!("this is \\\"string literal\\\".", escaped_str);
     }
 }
