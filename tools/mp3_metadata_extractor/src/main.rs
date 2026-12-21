@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::time::{SystemTime, SystemTimeError};
 
 const TUHMBNAILS_DIR: &str = "../../thumbnails";
 const SEARCH_INDEX_FOR_MUSIC_NAME_DIR: &str = "../../search_index/music_name";
@@ -283,7 +284,25 @@ fn extract_metadata(
     musics.push(music);
 }
 
+// 処理時間の測定用の、目途となる地点の状態
+struct CheckPoint {
+    name: String,
+    time: SystemTime,
+}
+
+impl CheckPoint {
+    fn new(name: &str) -> Self {
+        CheckPoint {
+            name: String::from(name),
+            time: SystemTime::now(),
+        }
+    }
+}
+
 fn main() {
+    let mut checkpoints = Vec::new();
+    checkpoints.push(CheckPoint::new("start"));
+
     // 作業用ディレクトリの作成
     reset_dir(TUHMBNAILS_DIR).unwrap();
 
@@ -306,6 +325,8 @@ fn main() {
         extract_metadata(mp3_file, &mut musics, &mut albums, &mut artists);
     }
 
+    checkpoints.push(CheckPoint::new("metadata extracted"));
+
     // 検索用のインデックスの作成
     if let Err(e) = reset_dir(SEARCH_INDEX_FOR_MUSIC_NAME_DIR) {
         panic!(
@@ -314,11 +335,15 @@ fn main() {
         );
     }
 
+    checkpoints.push(CheckPoint::new("index reset"));
+
     for music in &musics {
         if let Err(e) = index(SEARCH_INDEX_FOR_MUSIC_NAME_DIR, &music.title, &music.id) {
             panic!("failed to index music. {}", e);
         }
     }
+
+    checkpoints.push(CheckPoint::new("musics indexed"));
 
     for album in albums.values() {
         if let Err(e) = index(SEARCH_INDEX_FOR_ALBUMS_NAME_DIR, &album.title, &album.id) {
@@ -326,11 +351,15 @@ fn main() {
         }
     }
 
+    checkpoints.push(CheckPoint::new("albums indexed"));
+
     for artist in artists.values() {
         if let Err(e) = index(SEARCH_INDEX_FOR_ARTISTS_NAME_DIR, &artist.name, &artist.id) {
             panic!("failed to index artist. {}", e);
         }
     }
+
+    checkpoints.push(CheckPoint::new("artists indexed"));
 
     // json に出力
     let json = Music::encode_musics_as_json(&musics);
@@ -339,6 +368,8 @@ fn main() {
     const DATA_DIR: &str = "../../web/data";
     let mut file = File::create(format!("{}/musics.json", DATA_DIR)).unwrap();
     file.write_all(json.as_bytes()).unwrap();
+
+    checkpoints.push(CheckPoint::new("musics.json wrote"));
 
     let mut albums_vec = Vec::new();
     for album in albums.values() {
@@ -351,6 +382,8 @@ fn main() {
     let mut file = File::create(format!("{}/albums.json", DATA_DIR)).unwrap();
     file.write_all(json.as_bytes()).unwrap();
 
+    checkpoints.push(CheckPoint::new("albums.json wrote"));
+
     let mut artists_vec = Vec::new();
     for artist in artists.values() {
         artists_vec.push(Artist::copy(artist));
@@ -361,4 +394,38 @@ fn main() {
 
     let mut file = File::create(format!("{}/artists.json", DATA_DIR)).unwrap();
     file.write_all(json.as_bytes()).unwrap();
+
+    checkpoints.push(CheckPoint::new("artists.json wrote"));
+
+    print_result(&checkpoints, &musics, &albums_vec, &artists_vec).unwrap_or(());
+}
+
+fn print_result(
+    checkpoints: &Vec<CheckPoint>,
+    musics: &Vec<Music>,
+    albums: &Vec<Album>,
+    artists: &Vec<Artist>,
+) -> Result<(), SystemTimeError> {
+    let len = checkpoints.len();
+
+    println!(
+        "processed: {} musics, {} albums, {} artists",
+        musics.len(),
+        albums.len(),
+        artists.len()
+    );
+
+    for i in 1..len {
+        let checkpoint = &checkpoints[i];
+        let last_checkpoint = &checkpoints[i - 1];
+
+        let duration = checkpoint
+            .time
+            .duration_since(last_checkpoint.time)?
+            .as_millis();
+
+        println!("{} : {} ms", checkpoint.name, duration);
+    }
+
+    Ok(())
 }
