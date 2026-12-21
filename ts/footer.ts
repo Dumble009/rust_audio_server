@@ -54,7 +54,7 @@ export class Footer {
         this.now_playing_thumbnail.classList.add('transition');
         this.now_playing_thumbnail.classList.add('hover:contrast-75');
         this.now_playing_thumbnail.classList.add('active:scale-90');
-        this.now_playing_thumbnail.src = './thumbnails/873463332394794274';
+        this.now_playing_thumbnail.src = './apple-touch-icon.png';
         this.footer.appendChild(this.now_playing_thumbnail);
 
         const now_playing_info = document.createElement('div');
@@ -72,8 +72,7 @@ export class Footer {
         this.now_playing_title.classList.add('truncate');
         this.now_playing_title.classList.add('sm:text-4xl');
         this.now_playing_title.classList.add('lg:text-base');
-        this.now_playing_title.textContent =
-            '新しい大冒険 ～fromひと夏の大冒険～';
+        this.now_playing_title.textContent = '';
         now_playing_info.appendChild(this.now_playing_title);
 
         const now_playing_artist_and_favorite_icon = document.createElement(
@@ -88,7 +87,7 @@ export class Footer {
         this.now_playing_artist.classList.add('sm:text-4xl');
         this.now_playing_artist.classList.add('lg:text-base');
         this.now_playing_artist.classList.add('w-3/4');
-        this.now_playing_artist.textContent = 'カラオケ';
+        this.now_playing_artist.textContent = '';
         now_playing_artist_and_favorite_icon.appendChild(
             this.now_playing_artist
         );
