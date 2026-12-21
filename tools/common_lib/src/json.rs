@@ -58,8 +58,7 @@ fn parse_trailing_spaces_and_comma(json: &str, index: usize) -> usize {
     }
 
     panic!(
-        "Json Parse Error! failed to parse trailing spaces and a comma. json ends suddenly.\n{}",
-        json
+        "Json Parse Error! failed to parse trailing spaces and a comma. json ends suddenly.\n"
     );
 }
 
@@ -85,8 +84,8 @@ fn parse_string(json: &str, index: usize) -> (String, usize) {
             }
 
             panic!(
-                "Json Parse Error! invalid character {} [{:?}] exists before a string literal.\n {}",
-                c, c, json
+                "Json Parse Error! invalid character {} [{:?}] exists before a string literal.\n",
+                c, c
             );
         }
 
@@ -116,13 +115,11 @@ fn parse_string(json: &str, index: usize) -> (String, usize) {
 
     if !is_parsing_value {
         panic!(
-            "Json Parse Error! failed to parse string literal. There is no starting double quotation.\n {}",
-            json
+            "Json Parse Error! failed to parse string literal. There is no starting double quotation.\n"
         );
     } else {
         panic!(
-            "Json Parse Error! failed to parse string literal. There is no ending double quotation.\n {}",
-            json
+            "Json Parse Error! failed to parse string literal. There is no ending double quotation.\n"
         );
     }
 }
@@ -163,7 +160,7 @@ fn parse_integer(json: &str, index: usize) -> (i64, usize) {
         }
     }
 
-    panic!("Json Parse Error! failed to parse number.\n{}", json)
+    panic!("Json Parse Error! failed to parse number.\n")
 }
 
 fn parse_colon(json: &str, index: usize) -> usize {
@@ -178,12 +175,11 @@ fn parse_colon(json: &str, index: usize) -> usize {
         }
 
         panic!(
-            "Json Parse Error! failed to parse colon. There is an invalid character before a colon.\n{}",
-            json
+            "Json Parse Error! failed to parse colon. There is an invalid character before a colon.\n"
         );
     }
 
-    panic!("Json Parse Error!: no colon \n{}", json);
+    panic!("Json Parse Error!: no colon \n");
 }
 
 fn parse_literal(json: &str, index: usize) -> (JsonVal, usize) {
@@ -214,8 +210,7 @@ fn parse_literal(json: &str, index: usize) -> (JsonVal, usize) {
     }
 
     panic!(
-        "Json Parse Error! failed to parse literal. There is no literal.\n{}",
-        json
+        "Json Parse Error! failed to parse literal. There is no literal.\n"
     );
 }
 
@@ -235,8 +230,8 @@ fn parse_array(json: &str, index: usize) -> (JsonVal, usize) {
         }
 
         panic!(
-            "Json Parse Error! failed to parse array. There is no starting bracket. \n{}\n last character={}",
-            json, c
+            "Json Parse Error! failed to parse array. There is no starting bracket. \n last character={}",
+            c
         );
     }
     i += 1;
@@ -249,8 +244,7 @@ fn parse_array(json: &str, index: usize) -> (JsonVal, usize) {
 
         if i >= json.len() - 1 {
             panic!(
-                "Json Parse Error! failed to parse array. There is no ending bracket. \n{}",
-                json
+                "Json Parse Error! failed to parse array. There is no ending bracket. \n"
             );
         }
 
@@ -279,8 +273,7 @@ fn parse_object(json: &str, index: usize) -> (JsonVal, usize) {
         }
 
         panic!(
-            "Json Parse Error! failed to parse object. There is no starting brace.\n{}",
-            json
+            "Json Parse Error! failed to parse object. There is no starting brace.\n"
         );
     }
     i += 1;
@@ -293,8 +286,7 @@ fn parse_object(json: &str, index: usize) -> (JsonVal, usize) {
 
         if i >= json.len() - 1 {
             panic!(
-                "Json Parse Error! failed to parse object. There is no ending brace.\n{}",
-                json
+                "Json Parse Error! failed to parse object. There is no ending brace.\n"
             );
         }
 
@@ -319,8 +311,7 @@ pub fn parse(json: &str) -> Box<JsonObject> {
     }
 
     panic!(
-        "Json Parse Error! failed to parse document. parse_object returned invalid type of JsonVal. \n{}",
-        json
+        "Json Parse Error! failed to parse document. parse_object returned invalid type of JsonVal. \n"
     );
 }
 

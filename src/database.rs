@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 
 pub fn load_albums_table(db_path: &str) -> HashMap<String, Album> {
+    println!("loading albums table...");
     let json = fs::read_to_string(db_path).unwrap();
     let albums = Album::decode_albums_from_json(&json);
     let mut albums_table = HashMap::new();
@@ -15,6 +16,7 @@ pub fn load_albums_table(db_path: &str) -> HashMap<String, Album> {
 }
 
 pub fn load_artists_table(db_path: &str) -> HashMap<String, Artist> {
+    println!("loading artists table...");
     let json = fs::read_to_string(db_path).unwrap();
     let artists = Artist::decode_artists_from_json(&json);
     let mut artists_table = HashMap::new();
@@ -27,6 +29,7 @@ pub fn load_artists_table(db_path: &str) -> HashMap<String, Artist> {
 }
 
 pub fn load_musics_table(db_path: &str) -> HashMap<String, Music> {
+    println!("loading musics table...");
     let json = fs::read_to_string(db_path).unwrap();
     let musics = Music::decode_musics_from_json(&json);
     let mut musics_table = HashMap::new();
