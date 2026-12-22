@@ -99,6 +99,7 @@ export function make_album_list_item(album: Album): HTMLDivElement {
             thumbnail.classList.add('transition');
             thumbnail.classList.add('hover:contrast-75');
             thumbnail.classList.add('active:scale-90');
+            thumbnail.loading = 'lazy';
             listItem.appendChild(thumbnail);
         }
     }
