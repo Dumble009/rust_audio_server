@@ -8,17 +8,83 @@ const PLAYER_HTML_ID = 'audio-player';
 export class Player {
     player: HTMLAudioElement = document.createElement('audio');
     playback_infos: Array<PlaybackInfo> = new Array<PlaybackInfo>();
+    current_playback_info: PlaybackInfo | null = null;
     now_playing_music_id: string = '';
     private static instance: Player = new Player();
+
+    constructor() {
+        if (!('mediaSession' in navigator)) {
+            return;
+        }
+    }
+
+    private next_track() {
+        if (this.current_playback_info == null) {
+            return;
+        }
+
+        let next_id = this.playback_infos.length;
+        for (let i = 0; i < this.playback_infos.length; i++) {
+            if (this.playback_infos[i] == this.current_playback_info) {
+                next_id = i + 1;
+            }
+        }
+
+        if (next_id == this.playback_infos.length) {
+            return;
+        }
+
+        const next_playback_info = this.playback_infos[next_id];
+
+        if (next_playback_info == null) {
+            return;
+        }
+
+        this.player.currentTime = next_playback_info.starts_from_msec / 1000;
+    }
+
+    private prev_track() {
+        if (this.current_playback_info == null) {
+            return;
+        }
+
+        let prev_id = -1;
+        for (let i = 0; i < this.playback_infos.length; i++) {
+            if (this.playback_infos[i] == this.current_playback_info) {
+                prev_id = i - 1;
+            }
+        }
+
+        if (prev_id == this.playback_infos.length) {
+            return;
+        }
+
+        const prev_playback_info = this.playback_infos[prev_id];
+
+        if (prev_playback_info == null) {
+            return;
+        }
+
+        this.player.currentTime = prev_playback_info.starts_from_msec / 1000;
+    }
+
+    private is_last_music(): boolean {
+        return (
+            this.current_playback_info ==
+            this.playback_infos[this.playback_infos.length - 1]
+        );
+    }
+
+    private is_first_music(): boolean {
+        return this.current_playback_info == this.playback_infos[0];
+    }
 
     static get_instance() {
         return Player.instance;
     }
 
     private set_media_session(musicId: string) {
-        fetch('/debug/start_set_media_session');
         if (!('mediaSession' in navigator)) {
-            fetch('/debug/no_media_session');
             return;
         }
 
@@ -45,12 +111,36 @@ export class Player {
                 },
             ],
         });
-        fetch(
-            '/debug/' +
-                navigator.mediaSession.metadata.title +
-                '-' +
-                navigator.mediaSession.metadata.artist
-        );
+
+        if (this.current_playback_info == null) {
+            return;
+        }
+
+        const state: MediaPositionState = {
+            duration: this.current_playback_info.duration_msec / 1000,
+            playbackRate: 1,
+            position:
+                this.player.currentTime -
+                this.current_playback_info.starts_from_msec / 1000,
+        };
+
+        navigator.mediaSession.setPositionState(state);
+
+        if (!this.is_last_music()) {
+            navigator.mediaSession.setActionHandler('nexttrack', () => {
+                this.next_track();
+            });
+        } else {
+            navigator.mediaSession.setActionHandler('nexttrack', null);
+        }
+
+        if (!this.is_first_music()) {
+            navigator.mediaSession.setActionHandler('previoustrack', () => {
+                this.prev_track();
+            });
+        } else {
+            navigator.mediaSession.setActionHandler('previoustrack', null);
+        }
     }
 
     play_music(musicId: string) {
@@ -62,13 +152,12 @@ export class Player {
         }
 
         audioPlayer.src = '/musics/' + musicId + '.m3u8';
-        audioPlayer.play().then(() => {
-            this.set_media_session(musicId);
-        });
+        audioPlayer.play();
 
         fetch('/musics/' + musicId + '.m3u8')
             .then((m3u8) => m3u8.text())
             .then((content) => {
+                console.log('start playing music');
                 const lines = content.split(/\r\n|\n/);
                 let total_seconds = 0;
                 for (const line of lines) {
@@ -166,6 +255,7 @@ export class Player {
                 start_second <= this.player.currentTime &&
                 this.player.currentTime <= end_second
             ) {
+                this.current_playback_info = playback_info;
                 const max = String(
                     Math.floor(playback_info.duration_msec / 1000)
                 );
@@ -189,12 +279,14 @@ export class Player {
     }
 
     change_now_playing_music_id(new_music_id: string) {
+        // 再生中の曲のハイライト切り替え
         const old_elements = document.getElementsByClassName(
             get_music_title_class_name(this.now_playing_music_id)
         );
         for (const old_element of old_elements) {
             (old_element as HTMLElement).dataset.highlighted = 'false';
         }
+
         this.now_playing_music_id = new_music_id;
         const new_elements = document.getElementsByClassName(
             get_music_title_class_name(this.now_playing_music_id)
@@ -202,6 +294,8 @@ export class Player {
         for (const new_element of new_elements) {
             (new_element as HTMLElement).dataset.highlighted = 'true';
         }
+
+        this.set_media_session(new_music_id);
     }
 
     make_player(): HTMLAudioElement {
