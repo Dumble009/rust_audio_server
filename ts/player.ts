@@ -68,6 +68,34 @@ export class Player {
         this.player.currentTime = prev_playback_info.starts_from_msec / 1000;
     }
 
+    private seek_forward(seek_secs: number) {
+        const seek_time = this.player.currentTime + seek_secs;
+
+        if (this.current_playback_info == null) {
+            return;
+        }
+
+        this.player.currentTime = Math.min(
+            seek_time,
+            (this.current_playback_info.starts_from_msec +
+                this.current_playback_info.duration_msec) /
+                1000
+        );
+    }
+
+    private seek_backward(seek_secs: number) {
+        const seek_time = this.player.currentTime - seek_secs;
+
+        if (this.current_playback_info == null) {
+            return;
+        }
+
+        this.player.currentTime = Math.max(
+            seek_time,
+            this.current_playback_info.starts_from_msec / 1000
+        );
+    }
+
     private is_last_music(): boolean {
         return (
             this.current_playback_info ==
@@ -141,6 +169,15 @@ export class Player {
         } else {
             navigator.mediaSession.setActionHandler('previoustrack', null);
         }
+
+        navigator.mediaSession.setActionHandler('seekto', (ev) => {
+            if (ev.seekTime != null && this.current_playback_info != null) {
+                this.seek(
+                    this.current_playback_info.starts_from_msec / 1000 +
+                        ev.seekTime
+                );
+            }
+        });
     }
 
     play_music(musicId: string) {
