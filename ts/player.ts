@@ -18,7 +18,7 @@ export class Player {
         }
     }
 
-    private next_track() {
+    next_track() {
         if (this.current_playback_info == null) {
             return;
         }
@@ -43,7 +43,7 @@ export class Player {
         this.player.currentTime = next_playback_info.starts_from_msec / 1000;
     }
 
-    private prev_track() {
+    prev_track() {
         if (this.current_playback_info == null) {
             return;
         }
@@ -68,7 +68,7 @@ export class Player {
         this.player.currentTime = prev_playback_info.starts_from_msec / 1000;
     }
 
-    private seek_forward(seek_secs: number) {
+    seek_forward(seek_secs: number) {
         const seek_time = this.player.currentTime + seek_secs;
 
         if (this.current_playback_info == null) {
@@ -83,7 +83,7 @@ export class Player {
         );
     }
 
-    private seek_backward(seek_secs: number) {
+    seek_backward(seek_secs: number) {
         const seek_time = this.player.currentTime - seek_secs;
 
         if (this.current_playback_info == null) {
@@ -94,6 +94,16 @@ export class Player {
             seek_time,
             this.current_playback_info.starts_from_msec / 1000
         );
+    }
+
+    toggle_play() {
+        if (this.player.paused) {
+            this.player.play();
+            Footer.get_instance().change_play_button_state(true);
+        } else {
+            this.player.pause();
+            Footer.get_instance().change_play_button_state(false);
+        }
     }
 
     private is_last_music(): boolean {
@@ -309,6 +319,7 @@ export class Player {
                 this.change_now_playing_music_id(music.id);
 
                 Footer.get_instance().set_now_playing_music(music);
+                Footer.get_instance().change_play_button_state(true);
 
                 break;
             }
@@ -338,7 +349,9 @@ export class Player {
     make_player(): HTMLAudioElement {
         this.player.id = PLAYER_HTML_ID;
         this.player.ontimeupdate = () => {
-            this.on_audio_update();
+            if (!this.player.paused) {
+                this.on_audio_update();
+            }
         };
         this.player.onended = () => {
             Footer.get_instance().move_progress_to_end();

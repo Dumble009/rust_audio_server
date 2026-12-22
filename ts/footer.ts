@@ -16,6 +16,7 @@ const NOW_PLAYING_THUMBNAIL_HTML_ID = 'now-playing-thumbnail';
 const NOW_PLAYING_TITLE_HTML_ID = 'now-playing-title';
 const NOW_PLAYING_ARTIST_HTML_ID = 'now-playing-artist';
 const NOW_PLAYING_FAVORITE_ICON_HTML_ID = 'now-playing-favorite-icon';
+const MAIN_PLAY_BUTTON_HTML_ID = 'main-play-button';
 
 export class Footer {
     footer: HTMLDivElement = document.createElement('div');
@@ -65,6 +66,7 @@ export class Footer {
         now_playing_info.classList.add('m-4');
         now_playing_info.classList.add('grid');
         now_playing_info.classList.add('grid-cols-1');
+        now_playing_info.classList.add('basis-1/5');
         this.footer.appendChild(now_playing_info);
 
         this.now_playing_title.id = NOW_PLAYING_TITLE_HTML_ID;
@@ -86,7 +88,6 @@ export class Footer {
         this.now_playing_artist.classList.add('truncate');
         this.now_playing_artist.classList.add('sm:text-4xl');
         this.now_playing_artist.classList.add('lg:text-base');
-        this.now_playing_artist.classList.add('w-3/4');
         this.now_playing_artist.textContent = '';
         now_playing_artist_and_favorite_icon.appendChild(
             this.now_playing_artist
@@ -108,11 +109,67 @@ export class Footer {
             Player.get_instance().seek(Number(this.progress_bar.value));
         };
         this.progress_bar.classList.add('h-2');
-        this.progress_bar.classList.add('w-full');
-        this.progress_bar.classList.add('mr-32');
+        this.progress_bar.classList.add('basis-3/5');
+        this.progress_bar.classList.add('mr-16');
         this.progress_bar.classList.add('accent-orange-600');
         this.progress_bar.classList.add('bg-gray-800');
         this.footer.appendChild(this.progress_bar);
+
+        const control = document.createElement('div') as HTMLDivElement;
+        control.classList.add('w-64');
+        control.classList.add('h-full');
+        control.classList.add('basis-1/5');
+        control.classList.add('flex');
+        control.classList.add('justify-center');
+        control.classList.add('sm:invisible');
+        control.classList.add('lg:visible');
+        this.footer.appendChild(control);
+
+        const skip_backward = document.createElement('img') as HTMLImageElement;
+        skip_backward.src = './imgs/prev_icon.svg';
+        skip_backward.classList.add('w-12');
+        skip_backward.classList.add('active:scale-90');
+        skip_backward.onclick = () => {
+            Player.get_instance().prev_track();
+        };
+        control.appendChild(skip_backward);
+
+        const seek_backward = document.createElement('img') as HTMLImageElement;
+        seek_backward.src = './imgs/seek_backward_icon.svg';
+        seek_backward.classList.add('w-12');
+        seek_backward.classList.add('active:scale-90');
+        seek_backward.onclick = () => {
+            Player.get_instance().seek_backward(10);
+        };
+        control.appendChild(seek_backward);
+
+        const play_stop = document.createElement('img') as HTMLImageElement;
+        play_stop.src = './imgs/play_icon.svg';
+        play_stop.classList.add('w-16');
+        play_stop.classList.add('active:scale-90');
+        play_stop.id = MAIN_PLAY_BUTTON_HTML_ID;
+        play_stop.onclick = () => {
+            Player.get_instance().toggle_play();
+        };
+        control.appendChild(play_stop);
+
+        const seek_forward = document.createElement('img') as HTMLImageElement;
+        seek_forward.src = './imgs/seek_forward_icon.svg';
+        seek_forward.classList.add('w-12');
+        seek_forward.classList.add('active:scale-90');
+        seek_forward.onclick = () => {
+            Player.get_instance().seek_forward(10);
+        };
+        control.appendChild(seek_forward);
+
+        const skip_forward = document.createElement('img') as HTMLImageElement;
+        skip_forward.src = './imgs/next_icon.svg';
+        skip_forward.classList.add('w-12');
+        skip_forward.classList.add('active:scale-90');
+        skip_forward.onclick = () => {
+            Player.get_instance().next_track();
+        };
+        control.appendChild(skip_forward);
 
         return this.footer;
     }
@@ -158,6 +215,17 @@ export class Footer {
         }
 
         this.favorite_icon.change_music_id(music.id);
+    }
+
+    change_play_button_state(is_playing: boolean) {
+        const play_stop_button = document.getElementById(
+            MAIN_PLAY_BUTTON_HTML_ID
+        ) as HTMLImageElement;
+        if (is_playing) {
+            play_stop_button.src = './imgs/stop_icon.svg';
+        } else {
+            play_stop_button.src = './imgs/play_icon.svg';
+        }
     }
 
     move_progress_to_end() {
