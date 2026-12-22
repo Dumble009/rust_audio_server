@@ -22,9 +22,14 @@ export class Player {
             return;
         }
 
+        const artist_id =
+            Database.get_instance().music_table.get(musicId)?.artist_id;
+        if (artist_id == null) {
+            return;
+        }
         const title = Database.get_instance().music_table.get(musicId)?.title;
         const artist =
-            Database.get_instance().music_table.get(musicId)?.artist_id;
+            Database.get_instance().artists_table.get(artist_id)?.name;
         const thumbnail_url = get_thumbnail_url(musicId);
         if (title == null || artist == null) {
             return;
