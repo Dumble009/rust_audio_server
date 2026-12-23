@@ -88,6 +88,7 @@ export class Footer {
         this.now_playing_artist.classList.add('truncate');
         this.now_playing_artist.classList.add('sm:text-4xl');
         this.now_playing_artist.classList.add('lg:text-base');
+        this.now_playing_artist.classList.add('basis-5/6');
         this.now_playing_artist.textContent = '';
         now_playing_artist_and_favorite_icon.appendChild(
             this.now_playing_artist

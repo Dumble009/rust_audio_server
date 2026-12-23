@@ -5,6 +5,7 @@ import { Database } from './database';
 import { album_to_playList, artist_to_playList } from './base_types';
 import { Search } from './search';
 import { Favorite } from './favorite';
+import { Player } from './player';
 
 export function switch_search_result_and_main_list(
     show_search_result: boolean
@@ -48,5 +49,21 @@ export function show_artist_content(artist_id: string) {
     }
 
     MainList.get_instance().open_playlist(artist_to_playList(artist));
+    switch_search_result_and_main_list(false);
+}
+
+export function show_current_playlist() {
+    const music_ids = Player.get_instance().playback_infos.map((p) => {
+        return p.music_id;
+    });
+
+    const playlist = {
+        id: '',
+        title: 'Now Playing',
+        artist_id: '',
+        music_ids: music_ids,
+    };
+
+    MainList.get_instance().open_playlist(playlist);
     switch_search_result_and_main_list(false);
 }
