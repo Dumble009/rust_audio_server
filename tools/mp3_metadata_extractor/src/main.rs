@@ -288,7 +288,10 @@ fn extract_metadata(
             .unwrap()
             .music_ids;
 
-        music_ids.push(music.id.clone());
+        let music_id = music.id.clone();
+        if !music_ids.contains(&music_id) {
+            music_ids.push(music.id.clone());
+        }
     }
 
     musics.push(music);
