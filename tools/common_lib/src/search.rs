@@ -34,7 +34,7 @@ impl Indexer {
                 } else {
                     key.len()
                 };
-                let part = &key[start..end];
+                let part = &key[start..end].to_lowercase();
                 println!("make index for {}", part);
                 let key_hash = calc_hash(part);
 
@@ -110,7 +110,10 @@ impl Searcher {
 
     pub fn search(&self, query: &str) -> Vec<String> {
         let mut v = Vec::new();
-        let queries: Vec<u64> = query.split(' ').map(|x| calc_hash(x)).collect();
+        let queries: Vec<u64> = query
+            .split(' ')
+            .map(|x| calc_hash(&x.to_lowercase()))
+            .collect();
 
         println!("queries {:?}", queries);
         for q in queries {
@@ -228,6 +231,40 @@ pub mod test {
         assert!(result.contains(&String::from("val1")));
 
         let result = searcher.search("日本語");
+        assert_eq!(result.len(), 1);
+        assert!(result.contains(&String::from("val1")));
+    }
+
+    #[test]
+    fn search_test4() {
+        // マルチバイト文字を含むキーを上手く扱えるか
+        const SEARCH_TEST_DIR: &str = "./test/search_test4";
+        const TEST_PATH: &str = "./test/search_test4/index4.txt";
+        file::reset_dir(SEARCH_TEST_DIR).unwrap();
+
+        let mut indexer = Indexer::new(TEST_PATH);
+
+        let key1 = "日本語English";
+        let val1 = "val1";
+        indexer.index(key1, val1).unwrap();
+        indexer.flush();
+
+        let searcher = Searcher::new(TEST_PATH);
+
+        let result = searcher.search("日");
+        assert_eq!(result.len(), 1);
+        assert!(result.contains(&String::from("val1")));
+
+        let result = searcher.search("日本");
+        assert_eq!(result.len(), 1);
+        assert!(result.contains(&String::from("val1")));
+
+        let result = searcher.search("日本語");
+        assert_eq!(result.len(), 1);
+        assert!(result.contains(&String::from("val1")));
+
+        // 大文字小文字は区別しない
+        let result = searcher.search("english");
         assert_eq!(result.len(), 1);
         assert!(result.contains(&String::from("val1")));
     }
