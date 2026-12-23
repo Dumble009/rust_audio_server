@@ -89,6 +89,7 @@ export function make_album_list_item(album: Album): HTMLDivElement {
         if (first_music_id != null) {
             const thumbnail = document.createElement('img') as HTMLImageElement;
 
+            thumbnail.loading = 'lazy';
             thumbnail.src = './thumbnails/' + first_music_id;
             thumbnail.classList.add('sm:h-110');
             thumbnail.classList.add('lg:max-h-64');
@@ -99,7 +100,6 @@ export function make_album_list_item(album: Album): HTMLDivElement {
             thumbnail.classList.add('transition');
             thumbnail.classList.add('hover:contrast-75');
             thumbnail.classList.add('active:scale-90');
-            thumbnail.loading = 'lazy';
             listItem.appendChild(thumbnail);
         }
     }
