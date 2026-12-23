@@ -7,7 +7,6 @@ use crate::types::{HttpMethod, HttpRequest};
 use common_lib::search::Searcher;
 use common_lib::url;
 use data_type::{Album, Artist, Music};
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{self, canonicalize, read_dir};
 use std::io;

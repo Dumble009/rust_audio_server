@@ -25,7 +25,7 @@ fn get_request(stream: &mut TcpStream, str: &mut String) -> std::io::Result<usiz
     Ok(size)
 }
 
-fn parse_request(request_string: &str) -> HttpRequest {
+fn parse_request(request_string: &str, allowed_ips: &Vec<String>) -> Result<HttpRequest, String> {
     let lines: Vec<&str> = request_string.split("\r\n").collect();
     let mut request = HttpRequest::new();
 
@@ -45,12 +45,33 @@ fn parse_request(request_string: &str) -> HttpRequest {
         }
     }
 
-    request
+    for line in lines {
+        if !line.starts_with("X-Forwarded-For") {
+            continue;
+        }
+
+        let x_forwarded_for_header: Vec<&str> = line.split(": ").collect();
+
+        if x_forwarded_for_header.len() != 2 {
+            return Err(String::from(format!(
+                "Invalid F-Forwarded-For Header detected: {}",
+                line
+            )));
+        }
+
+        let ip = x_forwarded_for_header[1];
+        if !allowed_ips.contains(&String::from(ip)) {
+            return Err(String::from(format!("Not allowed ip detected: {}", ip)));
+        }
+    }
+
+    Ok(request)
 }
 
 fn main() {
     let listener = TcpListener::bind("127.0.0.1:8080").unwrap();
     let config = Config::load_from_json("./server_config.json");
+    let allowed_ips = Arc::new(config.allowed_ips.clone());
     let router = Arc::new(Router::new(config));
 
     println!("running server");
@@ -60,6 +81,7 @@ fn main() {
         {
             let router = Arc::clone(&router);
             let stream = Arc::clone(&stream);
+            let allowed_ips = Arc::clone(&allowed_ips);
             std::thread::spawn(move || {
                 loop {
                     println!(
@@ -80,11 +102,19 @@ fn main() {
 
                     println!("Request:\n{}", request_string);
 
-                    let request = parse_request(&request_string);
+                    let request = parse_request(&request_string, &allowed_ips);
 
-                    println!("Start sending response\n");
-                    router.route(&request, &mut stream.lock().unwrap());
-                    println!("Sent request\n");
+                    match request {
+                        Ok(request) => {
+                            println!("Start sending response\n");
+                            router.route(&request, &mut stream.lock().unwrap());
+                            println!("Sent request\n");
+                        }
+
+                        Err(msg) => {
+                            println!("{}", msg);
+                        }
+                    }
                 }
             });
         }

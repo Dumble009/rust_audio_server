@@ -4,6 +4,7 @@ use std::fs;
 pub struct Config {
     pub address: String,
     pub app_name: String,
+    pub allowed_ips: Vec<String>,
 }
 
 impl Config {
@@ -14,10 +15,20 @@ impl Config {
 
         if let JsonVal::String(address) = root.get("address").unwrap() {
             if let JsonVal::String(app_name) = root.get("app_name").unwrap() {
-                return Config {
-                    address: address.clone(),
-                    app_name: app_name.clone(),
-                };
+                if let JsonVal::Array(allowed_ips_array) = root.get("allowed_ips").unwrap() {
+                    let mut allowed_ips = Vec::new();
+                    for allowed_ip in allowed_ips_array {
+                        if let JsonVal::String(ip) = allowed_ip {
+                            allowed_ips.push(ip.clone());
+                        }
+                    }
+
+                    return Config {
+                        address: address.clone(),
+                        app_name: app_name.clone(),
+                        allowed_ips: allowed_ips,
+                    };
+                }
             }
         }
 

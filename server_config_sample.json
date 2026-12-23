@@ -1,4 +1,7 @@
 {
     "address": "https://example-address.com",
-    "app_name": "RAS"
+    "app_name": "RAS",
+    "allowed_ips": [
+        "127.0.0.1"
+    ]
 }

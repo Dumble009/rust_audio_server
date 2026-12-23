@@ -33,6 +33,7 @@ mod test {
         let config = Config {
             address: String::from("address"),
             app_name: String::from("app_name"),
+            allowed_ips: Vec::new(),
         };
 
         let json_string = get_manifest_json(&config);
