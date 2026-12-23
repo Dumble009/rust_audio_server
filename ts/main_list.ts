@@ -57,8 +57,8 @@ export class MainList {
         const thumbnail_holder = document.createElement(
             'div'
         ) as HTMLDivElement;
-        thumbnail_holder.classList.add('sm:w-128');
-        thumbnail_holder.classList.add('lg:w-32');
+        thumbnail_holder.classList.add('sm:basis-1/3');
+        thumbnail_holder.classList.add('lg:basis-1/12');
         thumbnail_holder.classList.add('mb-4');
         thumbnail_holder.classList.add('relative');
         thumbnail_holder.classList.add('absolute');
@@ -91,6 +91,8 @@ export class MainList {
         const album_info = document.createElement('div');
         album_info.classList.add('grid');
         album_info.classList.add('grid-cols-1');
+        album_info.classList.add('sm:basis-2/3');
+        album_info.classList.add('sm:basis-11/12');
         album_header.appendChild(album_info);
 
         const album_title = document.createElement('span');
